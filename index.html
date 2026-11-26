@@ -8,8 +8,8 @@
   :root {
     --bg-1: #061812;
     --bg-2: #0d2b20;
-    --card: rgba(14, 39, 30, 0.82);
-    --card-border: rgba(246, 196, 83, 0.28);
+    --card: rgba(14, 39, 30, 0.85);
+    --card-border: rgba(215, 238, 255, 0.25);
     --accent: #d92638;
     --accent-dark: #9e1523;
     --gold: #f6c453;
@@ -104,6 +104,11 @@
   h1 {
     font-size: 24px;
     margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .title-text {
     letter-spacing: 0.2px;
     background: linear-gradient(180deg, #fff8dc 0%, var(--gold) 100%);
     -webkit-background-clip: text;
@@ -119,21 +124,35 @@
     font-size: 13px;
     font-weight: 500;
     color: var(--gold-soft);
-    margin-bottom: 16px;
+    margin-bottom: 22px;
     display: flex;
     justify-content: space-between;
     gap: 10px;
     backdrop-filter: blur(10px);
   }
 
+  /* Карточки со снежной шапкой сверху */
   .card {
+    position: relative;
     background: var(--card);
     border: 1px solid var(--card-border);
     border-radius: 20px;
-    padding: 20px;
-    margin-bottom: 14px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    padding: 24px 20px 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     backdrop-filter: blur(12px);
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: 12px;
+    right: 12px;
+    height: 18px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0,12 C18,2 42,2 62,9 C88,18 112,3 145,8 C178,13 205,1 240,8 C275,15 308,2 342,9 C365,14 385,5 400,11 L400,15 C382,21 362,14 342,19 C315,25 290,14 260,18 C230,22 205,13 172,19 C142,24 115,14 85,18 C55,22 25,14 0,18 Z' fill='%23f4f9ff'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+    pointer-events: none;
+    z-index: 3;
   }
 
   label.muted {
@@ -313,7 +332,7 @@
 
 <div class="app">
   <div class="header">
-    <h1>🎅 Тайный Санта</h1>
+    <h1><span>🎅</span><span class="title-text">Тайный Санта</span></h1>
     <button class="small secondary" onclick="openAdmin()">⚙️ Админка</button>
   </div>
 
@@ -639,23 +658,23 @@ async function resetDraw() {
   }
   resize();
   window.addEventListener('resize', resize);
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < 65; i++) {
     flakes.push({
       x: Math.random() * w,
       y: Math.random() * h,
-      r: Math.random() * 2.4 + 1,
-      s: Math.random() * 0.7 + 0.35,
+      r: Math.random() * 2.6 + 1,
+      s: Math.random() * 0.75 + 0.35,
       d: Math.random() * Math.PI * 2
     });
   }
   function tick() {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
     ctx.beginPath();
     for (const f of flakes) {
       f.y += f.s;
       f.d += 0.01;
-      f.x += Math.sin(f.d) * 0.4;
+      f.x += Math.sin(f.d) * 0.45;
       if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
       ctx.moveTo(f.x, f.y);
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
