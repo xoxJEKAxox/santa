@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тайный Санта</title>
+<style>
+  :root { --bg: #0f172a; --card: #1e293b; --accent: #ef4444; --gold: #f59e0b; --text: #f8fafc; --muted: #94a3b8; }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 16px; min-height: 100vh; }
+  .app { width: 100%; max-width: 420px; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0; }
+  .badge { background: #334155; padding: 6px 10px; border-radius: 10px; font-size: 13px; color: var(--gold); margin-bottom: 16px; display: flex; justify-content: space-between; }
+  .card { background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+  input, textarea, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 15px; margin: 6px 0 12px; }
+  textarea { min-height: 90px; resize: vertical; }
+  button { width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+  button.secondary { background: #334155; margin-top: 8px; }
+  button.small { width: auto; padding: 6px 10px; font-size: 13px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs button { background: #334155; }
+  .tabs button.active { background: var(--accent); }
+  .user-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #334155; font-size: 14px; }
+  .envelope { background: linear-gradient(135deg, #b91c1c, #7f1d1d); border-radius: 16px; padding: 24px; text-align: center; cursor: pointer; border: 2px solid var(--gold); }
+  .hidden { display: none; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .loader { text-align: center; padding: 30px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>🎅 Тайный Санта</h1>
+    <button class="small secondary" onclick="openAdmin()">⚙️ Админка</button>
+  </div>
+
+  <div id="infoBadge" class="badge hidden">
+    <span id="budgetText"></span>
+    <span id="dateText"></span>
+  </div>
+
+  <div id="loader" class="loader">Загрузка...</div>
+
+  <!-- Экран входа / регистрации -->
+  <div id="authView" class="card hidden">
+    <div class="tabs">
+      <button id="tabReg" class="active" onclick="switchTab('reg')">Регистрация</button>
+      <button id="tabLog" onclick="switchTab('log')">Войти</button>
+    </div>
+
+    <div id="regForm">
+      <label class="muted">Твоё имя</label>
+      <input id="regName" placeholder="Например, Женя">
+      <label class="muted">Придумай пин-код (4 цифры)</label>
+      <input id="regPin" type="password" maxlength="4" inputmode="numeric" placeholder="1234">
+      <label class="muted">Вишлист (идеи подарков)</label>
+      <textarea id="regWish" placeholder="Что бы ты хотел(а) получить?"></textarea>
+      <button onclick="register()">Присоединиться</button>
+    </div>
+
+    <div id="logForm" class="hidden">
+      <label class="muted">Выбери своё имя</label>
+      <select id="logSelect"></select>
+      <label class="muted">Твой пин-код</label>
+      <input id="logPin" type="password" maxlength="4" inputmode="numeric" placeholder="****">
+      <button onclick="login()">Войти</button>
+    </div>
+  </div>
+
+  <!-- Личный кабинет участника -->
+  <div id="userView" class="hidden">
+    <div id="resultBlock" class="card hidden">
+      <div id="envelopeClosed" class="envelope" onclick="openEnvelope()">
+        <div style="font-size:36px">✉️</div>
+        <h3>Жеребьёвка прошла!</h3>
+        <p class="muted" style="color:#fde68a">Нажми, чтобы узнать, кому ты даришь подарок</p>
+      </div>
+      <div id="envelopeOpened" class="hidden">
+        <div class="muted">Ты даришь подарок:</div>
+        <h2 id="targetName" style="color:var(--gold); margin:6px 0"></h2>
+        <div class="muted">Вишлист получателя:</div>
+        <p id="targetWish" style="white-space:pre-wrap; background:#0f172a; padding:12px; border-radius:10px;"></p>
+      </div>
+    </div>
+
+    <div id="waitBlock" class="card hidden">
+      <b>⏳ Ждём остальных участников</b>
+      <p class="muted">Как только организатор запустит розыгрыш, здесь появится твой получатель.</p>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <b>🎁 Мой вишлист (<span id="myName"></span>)</b>
+        <button class="small secondary" onclick="logout()">Выйти</button>
+      </div>
+      <textarea id="myWish"></textarea>
+      <button onclick="saveWish()">Сохранить вишлист</button>
+    </div>
+
+    <div class="card">
+      <b>👥 Участники (<span id="usersCount">0</span>)</b>
+      <div id="usersList" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- Админка -->
+  <div id="adminView" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+      <b>⚙️ Панель организатора</b>
+      <button class="small secondary" onclick="closeAdmin()">Закрыть</button>
+    </div>
+    <label class="muted">Бюджет</label>
+    <input id="admBudget">
+    <label class="muted">Дата вручения</label>
+    <input id="admDate">
+    <button class="secondary" onclick="saveConfig()">Сохранить настройки</button>
+    <hr style="border-color:#334155; margin:14px 0">
+    <button onclick="runDraw()">🎲 Разыграть Тайного Санту</button>
+    <button class="secondary" onclick="resetDraw()">🔄 Сбросить розыгрыш</button>
+    <div id="admUsers" style="margin-top:14px"></div>
+  </div>
+</div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzqiShw3rVkt6g_y3FyyK70ndh9TsAGdtfPToetBVsZ7uui0WvZw7TWqHLfOFViT366/exec';
+
+let state = null;
+let currentUser = JSON.parse(localStorage.getItem('santa_user') || 'null');
+let adminPass = '';
+
+async function api(payload) {
+  const opts = payload
+    ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }
+    : { method: 'GET' };
+  const res = await fetch(API_URL, opts);
+  return await res.json();
+}
+
+async function init() {
+  try {
+    const data = await api();
+    state = data.state;
+    document.getElementById('loader').classList.add('hidden');
+    render();
+  } catch (e) {
+    document.getElementById('loader').textContent = 'Ошибка подключения к Google Таблице. Проверь API_URL.';
+  }
+}
+
+function render() {
+  document.getElementById('infoBadge').classList.remove('hidden');
+  document.getElementById('budgetText').textContent = '💰 ' + (state.config.budget || '—');
+  document.getElementById('dateText').textContent = '📅 ' + (state.config.date || '—');
+
+  const sel = document.getElementById('logSelect');
+  sel.innerHTML = state.users.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+
+  if (currentUser) {
+    const fresh = state.users.find(u => u.id === currentUser.id && u.pin === currentUser.pin);
+    if (!fresh) { currentUser = null; localStorage.removeItem('santa_user'); }
+    else currentUser = fresh;
+  }
+
+  document.getElementById('authView').classList.toggle('hidden', !!currentUser);
+  document.getElementById('userView').classList.toggle('hidden', !currentUser);
+
+  if (currentUser) {
+    document.getElementById('myName').textContent = currentUser.name;
+    document.getElementById('myWish').value = currentUser.wishlist;
+    document.getElementById('usersCount').textContent = state.users.length;
+    document.getElementById('usersList').innerHTML = state.users
+      .map(u => `<div class="user-row"><span>${u.name}</span><span class="muted">${u.wishlist ? '🎁 есть вишлист' : 'пусто'}</span></div>`)
+      .join('');
+
+    const hasTarget = state.config.drawn && currentUser.targetId;
+    document.getElementById('resultBlock').classList.toggle('hidden', !hasTarget);
+    document.getElementById('waitBlock').classList.toggle('hidden', hasTarget);
+    if (hasTarget) {
+      const target = state.users.find(u => u.id === currentUser.targetId);
+      if (target) {
+        document.getElementById('targetName').textContent = target.name;
+        document.getElementById('targetWish').textContent = target.wishlist || 'Вишлист пока пустой';
+      }
+    }
+  }
+}
+
+function switchTab(t) {
+  document.getElementById('regForm').classList.toggle('hidden', t !== 'reg');
+  document.getElementById('logForm').classList.toggle('hidden', t !== 'log');
+  document.getElementById('tabReg').classList.toggle('active', t === 'reg');
+  document.getElementById('tabLog').classList.toggle('active', t === 'log');
+}
+
+async function register() {
+  const name = document.getElementById('regName').value.trim();
+  const pin = document.getElementById('regPin').value.trim();
+  const wishlist = document.getElementById('regWish').value.trim();
+  if (!name || pin.length < 4) return alert('Введи имя и 4-значный пин-код');
+  const res = await api({ action: 'register', name, pin, wishlist });
+  if (!res.ok) return alert(res.error);
+  state = res.state;
+  currentUser = { id: res.id, pin };
+  localStorage.setItem('santa_user', JSON.stringify(currentUser));
+  render();
+}
+
+function login() {
+  const id = document.getElementById('logSelect').value;
+  const pin = document.getElementById('logPin').value.trim();
+  const found = state.users.find(u => u.id === id && u.pin === pin);
+  if (!found) return alert('Неверный пин-код');
+  currentUser = found;
+  localStorage.setItem('santa_user', JSON.stringify(currentUser));
+  render();
+}
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('santa_user');
+  render();
+}
+
+async function saveWish() {
+  const wishlist = document.getElementById('myWish').value.trim();
+  const res = await api({ action: 'updateWishlist', id: currentUser.id, pin: currentUser.pin, wishlist });
+  if (!res.ok) return alert(res.error);
+  state = res.state;
+  alert('Вишлист сохранён!');
+  render();
+}
+
+function openEnvelope() {
+  document.getElementById('envelopeClosed').classList.add('hidden');
+  document.getElementById('envelopeOpened').classList.remove('hidden');
+}
+
+function openAdmin() {
+  const pass = prompt('Пароль организатора:');
+  if (!pass) return;
+  adminPass = pass;
+  document.getElementById('admBudget').value = state.config.budget;
+  document.getElementById('admDate').value = state.config.date;
+  renderAdminUsers();
+  document.getElementById('adminView').classList.remove('hidden');
+}
+
+function closeAdmin() { document.getElementById('adminView').classList.add('hidden'); }
+
+function renderAdminUsers() {
+  document.getElementById('admUsers').innerHTML = state.users.map(u => `
+    <div class="user-row">
+      <span>${u.name} <span class="muted">(пин: ${u.pin})</span></span>
+      <button class="small" onclick="delUser('${u.id}')">Удалить</button>
+    </div>`).join('');
+}
+
+async function delUser(id) {
+  if (!confirm('Удалить участника?')) return;
+  const res = await api({ action: 'deleteUser', id, adminPass });
+  if (!res.ok) return alert(res.error);
+  state = res.state; render(); renderAdminUsers();
+}
+
+async function saveConfig() {
+  const budget = document.getElementById('admBudget').value;
+  const date = document.getElementById('admDate').value;
+  const res = await api({ action: 'updateConfig', budget, date, adminPass });
+  if (!res.ok) return alert(res.error);
+  state = res.state; alert('Сохранено'); render();
+}
+
+async function runDraw() {
+  if (!confirm('Запустить жеребьёвку?')) return;
+  const res = await api({ action: 'draw', adminPass });
+  if (!res.ok) return alert(res.error);
+  state = res.state; alert('Готово! Все пары распределены.'); render();
+}
+
+async function resetDraw() {
+  if (!confirm('Сбросить результаты розыгрыша?')) return;
+  const res = await api({ action: 'resetDraw', adminPass });
+  if (!res.ok) return alert(res.error);
+  state = res.state; alert('Розыгрыш сброшен.'); render();
+}
+
+init();
+</script>
+</body>
+</html>
